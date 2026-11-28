@@ -232,6 +232,7 @@ bash install.sh --help
 | `--check-update` | Cek versi terbaru di upstream & bandingkan dengan yang terpasang |
 | `--update` | Perbarui paket terpasang ke versi terbaru |
 | `--uninstall <v1\|v2\|all>` | Copot pemasangan |
+| `--wipe-data` | Hapus SEMUA data & konfigurasi kedua generasi (reset total; paket tidak dicopot) |
 
 **Cek & pasang update:**
 

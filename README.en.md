@@ -234,6 +234,7 @@ bash install.sh --help
 | `--check-update` | Check upstream for the latest version & compare with the installed one |
 | `--update` | Update installed packages to the latest version |
 | `--uninstall <v1\|v2\|all>` | Uninstall |
+| `--wipe-data` | Delete ALL data & configuration of both generations (full reset; package not uninstalled) |
 
 **Check for & apply updates:**
 
