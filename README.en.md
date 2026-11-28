@@ -395,6 +395,12 @@ they never step on each other. It's also why updates, downgrades, and
 even uninstalls never touch your settings — only the program package
 itself gets replaced.
 
+One thing that trips people up: your **login** (and session history)
+lives in the *data* folder (`~/.local/share/opencode`, in the
+`auth.json` file), not in the config folder. So deleting
+`~/.config/opencode` alone won't log you out — reinstall and the old
+login is still there.
+
 ---
 
 ## Uninstall
@@ -419,7 +425,16 @@ rm -f "$PREFIX/bin/opencode"
 > **Note:** uninstalling only removes the package. Your data and
 > configuration (`~/.config/opencode*`, `~/.local/share/opencode*`)
 > stay put — history and settings are safe if you ever install again.
-> Delete those folders by hand if you want a completely clean removal.
+> For a completely clean slate (fresh start, log in again), the
+> script has a dedicated option:
+>
+> ```sh
+> bash install.sh --wipe-data
+> ```
+>
+> It removes both generations' data folders in every location
+> (`~/.config`, `~/.local/share`, `~/.local/state`, `~/.cache`) after
+> you confirm — the program package itself is not uninstalled.
 
 ---
 

@@ -24,6 +24,7 @@
 #   bash install.sh --check-update  # cek versi terbaru di upstream
 #   bash install.sh --update        # perbarui paket terpasang ke versi terbaru
 #   bash install.sh --uninstall v2  # copot pemasangan
+#   bash install.sh --wipe-data     # hapus SEMUA data & konfigurasi (reset total)
 #
 # One-liner:
 #   curl -fsSL https://raw.githubusercontent.com/keika-sy/install-opencode-termux/main/install.sh | bash
@@ -60,7 +61,7 @@ gen_tag() {
 TARGET="v2"            # v2 | v1 | both
 CUSTOM_VERSION=""
 UNINSTALL=""
-MODE=""                # check | update
+MODE=""                # check | update | wipe | menu
 NO_VERIFY=0
 FORCE_CONFLICTS=0
 KEEP_FILE=0
@@ -178,6 +179,10 @@ Mode:
   --update              Perbarui paket yang terpasang ke versi terbaru
   --uninstall <target>  Copot paket: v1 | v2 | all
                         (data & konfigurasi di ~/.config TIDAK ikut terhapus)
+  --wipe-data           Hapus SEMUA data & konfigurasi kedua generasi
+                        (login, riwayat sesi, cache — reset total).
+                        Paket program TIDAK ikut dicopot. Butuh konfirmasi
+                        mengetik 'hapus' di terminal.
   -h, --help            Tampilkan bantuan ini
 
 Pilihan versi (mode pasang):
@@ -241,6 +246,7 @@ while [ $# -gt 0 ]; do
     --keep)            KEEP_FILE=1 ;;
     --check-update)    MODE="check" ;;
     --update)          MODE="update" ;;
+    --wipe-data)       MODE="wipe" ;;
     --menu)            MODE="menu" ;;
     --uninstall)
       [ $# -ge 2 ] || die "--uninstall butuh nilai: v1 | v2 | all"
@@ -304,7 +310,47 @@ do_uninstall() {
     dpkg -r opencode || warn "Paket opencode tidak terpasang / gagal dicopot."
   fi
   ok "Uninstall selesai."
-  info "Catatan: data & konfigurasi TIDAK ikut terhapus (~/.config/opencode dan ~/.config/opencode1 tetap ada). Hapus manual folder itu bila ingin bersih total."
+  info "Catatan: data & konfigurasi TIDAK ikut terhapus (~/.config/opencode dan ~/.config/opencode1 tetap ada). Bila ingin bersih total, jalankan: bash install.sh --wipe-data"
+  exit 0
+}
+
+# --- Hapus data (reset total) ---------------------------------------------------------
+# Menghapus data & konfigurasi KEDUA generasi dari keempat lokasi XDG:
+# config, data (di sinilah login auth.json + riwayat sesi tinggal),
+# state, dan cache. Paket program TIDAK ikut dicopot — itu urusan
+# --uninstall. Karena tidak bisa dibatalkan, wajib konfirmasi mengetik
+# 'hapus' lewat terminal (/dev/tty, pola yang sama seperti menu).
+do_wipe_data() {
+  local bases names b n d ans
+  local found=()
+  bases=("${XDG_CONFIG_HOME:-$HOME/.config}" "${XDG_DATA_HOME:-$HOME/.local/share}" \
+         "${XDG_STATE_HOME:-$HOME/.local/state}" "${XDG_CACHE_HOME:-$HOME/.cache}")
+  names=("opencode" "opencode1")
+  for b in "${bases[@]}"; do
+    for n in "${names[@]}"; do
+      [ -e "$b/$n" ] && found+=("$b/$n")
+    done
+  done
+  if [ "${#found[@]}" -eq 0 ]; then
+    info "Tidak ada folder data OpenCode yang ditemukan — tidak ada yang dihapus."
+    exit 0
+  fi
+  warn "Folder berikut akan DIHAPUS PERMANEN (login, riwayat sesi, konfigurasi — kedua generasi):"
+  for d in "${found[@]}"; do printf '  - %s\n' "$d"; done
+  echo
+  warn "Paket program tidak ikut dicopot; yang dihapus hanya datanya."
+  if ( exec 9<>/dev/tty ) 2>/dev/null; then
+    printf "Ketik 'hapus' untuk melanjutkan: "
+    IFS= read -r ans < /dev/tty || ans=""
+  else
+    die "Penghapusan data butuh konfirmasi lewat terminal. Jalankan script ini langsung dari Termux."
+  fi
+  if [ "$ans" != "hapus" ]; then
+    info "Dibatalkan — tidak ada yang dihapus."
+    exit 0
+  fi
+  for d in "${found[@]}"; do rm -rf "$d"; done
+  ok "Semua data OpenCode sudah dihapus. Jalankan 'opencode' untuk mulai dari nol (login ulang)."
   exit 0
 }
 
@@ -561,6 +607,10 @@ if [ "$MODE" = "update" ]; then
   do_update
 fi
 
+if [ "$MODE" = "wipe" ]; then
+  do_wipe_data
+fi
+
 # --- Alur pemasangan (dipakai jalur CLI maupun menu interaktif) ---------------------
 do_install() {
 # Tentukan versi final per generasi
@@ -651,12 +701,13 @@ run_menu() {
       4) ( do_check_update ) || rc=$? ;;
       5) ( do_update ) || rc=$? ;;
       6)
-        printf "\nCopot yang mana?\n  1) v1 saja\n  2) v2 saja\n  3) Semua (v1 + v2)\n  0) Batal\n\nPilih (0-3): "
+        printf "\nCopot yang mana?\n  1) v1 saja\n  2) v2 saja\n  3) Semua (v1 + v2)\n  4) Hapus semua DATA saja (reset total — paket tetap terpasang)\n  0) Batal\n\nPilih (0-4): "
         IFS= read -r sub < /dev/tty || return 0
         case "$sub" in
           1) ( UNINSTALL="v1"; do_uninstall ) || rc=$? ;;
           2) ( UNINSTALL="v2"; do_uninstall ) || rc=$? ;;
           3) ( UNINSTALL="all"; do_uninstall ) || rc=$? ;;
+          4) ( do_wipe_data ) || rc=$? ;;
           0) continue ;;
           *) warn "Pilihan tidak dikenal: $sub"; continue ;;
         esac ;;

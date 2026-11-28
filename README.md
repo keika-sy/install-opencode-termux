@@ -391,6 +391,12 @@ nggak bakal saling ganggu. Ini juga alasan kenapa update, downgrade,
 bahkan uninstall nggak menghapus pengaturanmu — yang diganti cuma
 paket programnya.
 
+Satu hal yang sering bikin bingung: **login** (dan riwayat sesi) itu
+tinggalnya di folder *data* (`~/.local/share/opencode`, file
+`auth.json`), bukan di folder konfigurasi. Jadi menghapus
+`~/.config/opencode` saja nggak akan mengeluarkan kamu dari akun —
+pas masang lagi, login-nya tetap yang lama.
+
 ---
 
 ## Uninstall
@@ -415,8 +421,17 @@ rm -f "$PREFIX/bin/opencode"
 > **Catatan:** uninstall cuma mencopot paket. Data dan konfigurasi
 > (`~/.config/opencode*`, `~/.local/share/opencode*`) **nggak** ikut
 > kehapus — riwayat dan pengaturanmu tetap aman kalau suatu saat kamu
-> masang lagi. Kalau memang mau bersih total, hapus folder-folder itu
-> manual.
+> masang lagi. Kalau memang mau bersih total (reset dari nol, login
+> ulang), pakai opsi khusus di script:
+>
+> ```sh
+> bash install.sh --wipe-data
+> ```
+>
+> Perintah itu menghapus folder data kedua generasi di semua
+> lokasinya (`~/.config`, `~/.local/share`, `~/.local/state`,
+> `~/.cache`) setelah kamu konfirmasi — paket programnya sendiri
+> nggak ikut dicopot.
 
 ---
 
