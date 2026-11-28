@@ -29,8 +29,8 @@
 - [Choosing a Version](#choosing-a-version)
 - [Installation](#installation)
   - [Installer Script (Automatic)](#installer-script-automatic)
-  - [Option A — OpenCode v1 (1.19.3)](#option-a--opencode-v1-1193)
-  - [Option B — OpenCode v2 (2.1.4)](#option-b--opencode-v2-214)
+  - [Option A — OpenCode v1 (1.19.5)](#option-a--opencode-v1-1195)
+  - [Option B — OpenCode v2 (2.2.5-2)](#option-b--opencode-v2-225-2)
   - [Option C — Software Source (apt / pacman)](#option-c--software-source-apt--pacman)
 - [Usage](#usage)
 - [Data & Configuration Locations](#data--configuration-locations)
@@ -91,8 +91,8 @@ There are **two generations** of OpenCode you can install. The gist:
 
 | Version | Command | Latest Version | `.deb` File |
 |:-------:|:-------:|:--------------:|:------------|
-| **v1**  | `opencode1` | `1.19.3`      | `opencode1_1.19.3_aarch64.deb` |
-| **v2**  | `opencode`  | `2.1.4`      | `opencode_2.1.4_aarch64.deb` |
+| **v1**  | `opencode1` | `1.19.5`      | `opencode1_1.19.5_aarch64.deb` |
+| **v2**  | `opencode`  | `2.2.5-2`    | `opencode_2.2.5-2_aarch64.deb` |
 
 | | v1 (1.18.x – 1.19.x) | v2 (2.0.x – 2.1.x) |
 |---|---|---|
@@ -103,20 +103,21 @@ There are **two generations** of OpenCode you can install. The gist:
 So what's the actual difference? v2 is OpenCode's current release series —
 new features and fixes land there first, so for everyday use **just pick
 v2**. v1 is the older 1.x series, still maintained upstream for people who
-need compatibility (say, an older setup that hasn't moved on yet). So far
-upstream's v1 builds stop at **1.19.3**; anything newer than that only
-exists as v2. The two generations also keep their data and configuration
-completely separate, so switching generations never wipes the other one's
-settings.
+need compatibility (say, an older setup that hasn't moved on yet).
+Upstream's v1 builds now reach **1.19.5**, but the 1.x series moves
+slower — the newest stuff still lands in v2 first. The two generations
+also keep their data and configuration completely separate, so
+switching generations never wipes the other one's settings.
 
 > **One thing worth knowing:** v1 and v2 both want the `opencode` command
 > name. Normally you install **one of them**. If you really want both side
 > by side, see [this section](#installing-v1-and-v2-side-by-side).
 
-> ⚠️ **On Android 15/16? Read this first:** **2.1.4** currently has a bug
-> that crashes its TUI on launch under Android 15/16. If that's your
-> device, install **2.0.32** instead for now (tested working on
-> Android 16; **2.0.24** is also fine). Details in
+> ⚠️ **On Android 15/16? Read this first:** **2.1.4** had a bug that
+> crashes its TUI on launch under Android 15/16 — the good news is
+> it's **fixed** in build **2.2.5-2**. So just install the latest as
+> usual, and don't stop at 2.1.4 (or at plain 2.2.5, which shipped
+> before the fix). Details in
 > [Troubleshooting](#v2-214-crashes-on-android-1516-pointer-exceeds-safe-integer-range).
 
 ---
@@ -124,18 +125,18 @@ settings.
 ## Installation
 
 The latest `.deb` files live in per-generation releases: **v2 in
-Push261026**, **v1 in Push261016**. Yes, different tags — the newest
+Push261104**, **v1 in Push261105**. Yes, different tags — the newest
 version of each generation doesn't always show up in the same release.
 
-> v2: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261026>
-> v1: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261016>
+> v2: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261104>
+> v1: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261105>
 
 ### Installer Script (Automatic)
 
 The fastest route is the [`install.sh`](./install.sh) script from this
 repo. You run it, it does the thinking: it asks the GitHub API what the
-latest version of each generation is (auto mode — right now v2: **2.1.4**
-in Push261026, v1: **1.19.3** in Push261016; the versions pinned inside
+latest version of each generation is (auto mode — right now v2: **2.2.5-2**
+in Push261104, v1: **1.19.5** in Push261105; the versions pinned inside
 the script are just a fallback for when the API can't be reached),
 downloads the file, matches its **SHA256** against the official
 `SHA256SUMS.txt`, installs it with `dpkg -i`, and finally proves the
@@ -245,8 +246,8 @@ Example `--check-update` output (v2 can be updated, v1 not installed):
 
 ```text
 Hasil pengecekan — versi terpasang dibandingkan versi terbaru upstream:
-  v2   : 2.0.31 -> 2.1.4 (release Push261026) — UPDATE TERSEDIA
-  v1   : belum terpasang — versi terbaru 1.19.3 (release Push261016)
+  v2   : 2.0.32 -> 2.2.5-2 (release Push261104) — UPDATE TERSEDIA
+  v1   : belum terpasang — versi terbaru 1.19.5 (release Push261105)
 
 [INFO] Ada pembaruan tersedia. Pasang dengan: bash install.sh --update
 ```
@@ -260,7 +261,7 @@ like `installed -> latest` means an update exists for that generation;
 > are prereleases) and picks the highest version per generation together
 > with its release tag. That's how it doesn't fall behind.
 
-### Option A — OpenCode v1 (1.19.3)
+### Option A — OpenCode v1 (1.19.5)
 
 > The v1 package installs a binary called `opencode1`. To also call it
 > with the plain `opencode` command, a symlink is created (step 5 below).
@@ -269,40 +270,39 @@ like `installed -> latest` means an update exists for that generation;
 ```sh
 # 1. Download
 cd ~
-curl -fL --retry 3 -o opencode1_1.19.3_aarch64.deb \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261016/opencode1_1.19.3_aarch64.deb"
+curl -fL --retry 3 -o opencode1_1.19.5_aarch64.deb \
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261105/opencode1_1.19.5_aarch64.deb"
 
 # 2. Verify the checksum (recommended)
 curl -fsSL -o SHA256SUMS.txt \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261016/SHA256SUMS.txt"
-grep "opencode1_1.19.3_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261105/SHA256SUMS.txt"
+grep "opencode1_1.19.5_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 
 # 3. Inspect the package (optional)
-dpkg-deb -I opencode1_1.19.3_aarch64.deb    # package metadata
-dpkg-deb -c opencode1_1.19.3_aarch64.deb    # list files inside the package
+dpkg-deb -I opencode1_1.19.5_aarch64.deb    # package metadata
+dpkg-deb -c opencode1_1.19.5_aarch64.deb    # list files inside the package
 
 # 4. Install
-dpkg -i opencode1_1.19.3_aarch64.deb
+dpkg -i opencode1_1.19.5_aarch64.deb
 
 # 5. Make it invocable as `opencode`
 ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
 
 # 6. Verify
-opencode --version    # -> 1.19.3
+opencode --version    # -> 1.19.5
 
 # 7. Clean up the installer files
-rm -f opencode1_1.19.3_aarch64.deb SHA256SUMS.txt
+rm -f opencode1_1.19.5_aarch64.deb SHA256SUMS.txt
 ```
 
-### Option B — OpenCode v2 (2.1.4)
+### Option B — OpenCode v2 (2.2.5-2)
 
-> ⚠️ **On Android 15/16? Don't install this one yet.** 2.1.4 currently
-> has a TUI crash bug on Android 15/16. On those devices, follow the
-> exact same steps but with the `opencode_2.0.32_aarch64.deb` file
-> (same release, Push261026 — just swap the filename in every step).
-> Bug details are in
-> [Troubleshooting](#v2-214-crashes-on-android-1516-pointer-exceeds-safe-integer-range).
-> On Android ≤ 14 this version is perfectly fine.
+> **A note on the filename:** the `-2` suffix is the build revision
+> number. This revised build is the one carrying the fix for the
+> Android 15/16 TUI crash bug (see
+> [Troubleshooting](#v2-214-crashes-on-android-1516-pointer-exceeds-safe-integer-range)) —
+> plain `2.2.5` in the Push261103 release shipped *before* that fix,
+> so don't grab the wrong one.
 
 > The v2 package ships a binary that's already named `opencode`, so
 > there are no extra steps at all.
@@ -310,35 +310,35 @@ rm -f opencode1_1.19.3_aarch64.deb SHA256SUMS.txt
 ```sh
 # 1. Download
 cd ~
-curl -fL --retry 3 -o opencode_2.1.4_aarch64.deb \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261026/opencode_2.1.4_aarch64.deb"
+curl -fL --retry 3 -o opencode_2.2.5-2_aarch64.deb \
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261104/opencode_2.2.5-2_aarch64.deb"
 
 # 2. Verify the checksum (recommended)
 curl -fsSL -o SHA256SUMS.txt \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261026/SHA256SUMS.txt"
-grep "opencode_2.1.4_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261104/SHA256SUMS.txt"
+grep "opencode_2.2.5-2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 
 # 3. Inspect the package (optional)
-dpkg-deb -I opencode_2.1.4_aarch64.deb    # package metadata
-dpkg-deb -c opencode_2.1.4_aarch64.deb    # list files inside the package
+dpkg-deb -I opencode_2.2.5-2_aarch64.deb    # package metadata
+dpkg-deb -c opencode_2.2.5-2_aarch64.deb    # list files inside the package
 
 # 4. Install
-dpkg -i opencode_2.1.4_aarch64.deb
+dpkg -i opencode_2.2.5-2_aarch64.deb
 
 # 5. Verify
-opencode --version    # -> opencode v2.1.4
+opencode --version    # -> opencode v2.2.5
 
 # 6. Clean up the installer files
-rm -f opencode_2.1.4_aarch64.deb SHA256SUMS.txt
+rm -f opencode_2.2.5-2_aarch64.deb SHA256SUMS.txt
 ```
 
-> v2 versions range from `2.0.0` to `2.1.4`, and v1 from `1.18.8` to
-> `1.19.3`. Those versions are spread across several release tags — for a
+> v2 versions range from `2.0.0` to `2.2.5`, and v1 from `1.18.8` to
+> `1.19.5`. Those versions are spread across several release tags — for a
 > version other than the latest, change the **tag** in the URL as well
 > (e.g. `2.0.27` lives under the `Push261013` tag), or use the installer
 > script with `--version` + `--tag`. That's also how you *downgrade* —
-> for example dropping to `2.0.32` because of the 2.1.4 bug on
-> Android 15/16.
+> for example going back to `2.0.32` if the newest version misbehaves
+> on your phone.
 
 ### Option C — Software Source (apt / pacman)
 
@@ -448,20 +448,29 @@ values bigger than JavaScript's maximum safe integer. OpenTUI's FFI
 layer (the TUI library OpenCode uses) isn't ready for pointers that
 big and gives up. Android ≤ 14 doesn't have this problem.
 
-**Workaround for now: drop back to 2.0.32** — it ships in the same
-release as 2.1.4, but it's a different build and is tested working on
-Android 16:
+**Status: FIXED upstream** in the revised build **2.2.5-2**
+(Push261104 release). The fix is verified working on Android 16, so
+the main solution is now simple — just update to the latest:
+
+```sh
+bash install.sh --update
+```
+
+One small trap: plain **2.2.5** (Push261103 release) shipped *before*
+this fix, so it likely still has the same bug. The safe one carries
+the revision suffix: **2.2.5-2**. The installer script in this repo
+knows the difference and picks 2.2.5-2 automatically.
+
+If you'd rather stay on an older version, **2.0.32** and **2.0.24**
+are also proven fine on Android 16:
 
 ```sh
 bash install.sh --version 2.0.32 --tag Push261026
 ```
 
-Version **2.0.24** is also confirmed fine (from the issue reports), so
-it's a valid alternative. The point: so far the only build confirmed
-to have this bug is **2.1.4** itself. A `.deb` can simply be
-overwritten with another version (downgrading is a normal dpkg thing,
-and your data isn't touched). Once upstream ships a fix, just
-`bash install.sh --update` to climb back to the latest.
+The only build confirmed to have this bug is **2.1.4** (plus likely
+plain 2.2.5). A `.deb` can simply be overwritten with another version
+(downgrading is a normal dpkg thing, and your data isn't touched).
 
 One note: non-TUI modes like `opencode serve` and `opencode run "..."`
 probably still work on 2.1.4 since the crash lives in the TUI path,
@@ -501,13 +510,13 @@ Some v2 builds carry `Conflicts: opencode1` metadata. If `dpkg -i` fails
 with that message (usually when installing v1), add `--force-conflicts`:
 
 ```sh
-dpkg -i --force-conflicts opencode1_1.19.3_aarch64.deb
+dpkg -i --force-conflicts opencode1_1.19.5_aarch64.deb
 ```
 
 ### Downloads fail, stall, or the script seems to hang
 
 The usual suspect is a connection dropping mid-download — the `.deb` is
-big (v2 is about 76 MB) and the GitHub API releases list is about
+big (v2 is about 81 MB) and the GitHub API releases list is about
 1–2 MB. The installer script already expects this: firm per-attempt
 timeouts, automatic retries (up to 3), and a progress bar that shows
 whether the download is actually moving or stuck. If it still fails:
@@ -553,8 +562,8 @@ Both can be installed together, but they share the same command name
 | `opencode1` | v1 | Without the `opencode` symlink |
 
 ```sh
-dpkg -i opencode_2.1.4_aarch64.deb      # v2  -> command `opencode`
-dpkg -i --force-conflicts opencode1_1.19.3_aarch64.deb   # v1 -> command `opencode1`
+dpkg -i opencode_2.2.5-2_aarch64.deb      # v2  -> command `opencode`
+dpkg -i --force-conflicts opencode1_1.19.5_aarch64.deb   # v1 -> command `opencode1`
 ```
 
 Or simply run the installer script with `bash install.sh --both`.
@@ -573,9 +582,9 @@ package. Your configuration, data, and session history live in
 package — see [Uninstall](#uninstall) too.
 
 **Which version should I install?**
-v2, unless you have a specific reason to stay on 1.x. One exception,
-for now: if you're on **Android 15/16**, grab **2.0.32** instead,
-because 2.1.4 currently has a TUI crash bug there (details under
+v2, unless you have a specific reason to stay on 1.x. For
+**Android 15/16** users: the latest version (2.2.5-2) is safe — the
+TUI crash bug that hit 2.1.4 is fixed in that build (details under
 Troubleshooting).
 
 **What's the difference between the script and manual install?**
@@ -603,7 +612,7 @@ installed, OpenCode itself still needs internet to talk to whichever AI
 model provider you use.
 
 **How large is the download?**
-The `.deb` packages are tens of MB (v2 2.1.4: about 76 MB), plus a small
+The `.deb` packages are tens of MB (v2 2.2.5-2: about 81 MB), plus a small
 checksum file. Keep ~200 MB free so `dpkg` extraction has room to work.
 
 **Is this guide official from the OpenCode team?**

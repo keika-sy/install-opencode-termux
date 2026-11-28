@@ -6,10 +6,14 @@
 # Build upstream: https://github.com/Hope2333/opencode-termux
 #
 # Versi bawaan (batch terbaru tiap generasi saat script ini ditulis):
-#   - OpenCode v2 : 2.1.4    (paket: opencode,  release Push261026)
-#   - OpenCode v1 : 1.19.3   (paket: opencode1, release Push261016)
+#   - OpenCode v2 : 2.2.5-2  (paket: opencode,  release Push261104)
+#   - OpenCode v1 : 1.19.5   (paket: opencode1, release Push261105)
 # Per generasi tag-nya bisa berbeda — versi terbaru tiap generasi tidak
-# selalu berada di release yang sama.
+# selalu berada di release yang sama. Akhiran "-2" adalah nomor revisi
+# build Debian: build perbaikan upstream terbit sebagai revisi dari versi
+# yang sama (2.2.5-2 memuat perbaikan crash TUI Android 15/16 yang belum
+# ada di 2.2.5 polos), dan revisi selalu dianggap lebih baru dari versi
+# polosnya.
 #
 # Contoh pemakaian:
 #   bash install.sh                 # menu interaktif (bila di terminal)
@@ -29,10 +33,10 @@
 set -euo pipefail
 
 # --- Konfigurasi bawaan ------------------------------------------------------
-V2_VERSION="2.1.4"
-V1_VERSION="1.19.3"
-V2_TAG="Push261026"
-V1_TAG="Push261016"
+V2_VERSION="2.2.5-2"
+V1_VERSION="1.19.5"
+V2_TAG="Push261104"
+V1_TAG="Push261105"
 UPSTREAM="Hope2333/opencode-termux"
 # --tag / $OPENCODE_TAG menimpa tag untuk SEMUA generasi sekaligus.
 TAG_OVERRIDE=0
@@ -185,7 +189,7 @@ Pilihan versi (mode pasang):
                         (generasi mengikuti awalan versi: 1.x -> v1, 2.x -> v2;
                         tentukan juga --tag bila versi itu bukan versi bawaan)
   --tag <tag>           Paksa satu tag release upstream untuk semua generasi
-                        (bawaan: per generasi — v2 Push261026, v1 Push261016)
+                        (bawaan: per generasi — v2 Push261104, v1 Push261105)
 
 Opsi lanjutan:
   --no-verify           Lewati verifikasi SHA256 (tidak disarankan; bawaan:
@@ -214,7 +218,7 @@ Cara penentuan versi:
   Tanpa --version/--tag, script SELALU mengambil versi terbaru tiap
   generasi dari GitHub API (mode auto) — lengkap dengan tag release-nya,
   karena versi terbaru tiap generasi tidak selalu berada di release yang
-  sama. Pin versi di script (v2 2.1.4, v1 1.19.3) hanya cadangan bila API
+  sama. Pin versi di script (v2 2.2.5-2, v1 1.19.5) hanya cadangan bila API
   tidak terjangkau. Opsi --tag menonaktifkan mode auto.
 EOF
 }
@@ -227,10 +231,10 @@ while [ $# -gt 0 ]; do
     --v1)   TARGET="v1" ;;
     --both) TARGET="both" ;;
     --version)
-      [ $# -ge 2 ] || die "--version butuh nilai, contoh: --version 2.1.4"
+      [ $# -ge 2 ] || die "--version butuh nilai, contoh: --version 2.2.5-2"
       CUSTOM_VERSION="$2"; shift ;;
     --tag)
-      [ $# -ge 2 ] || die "--tag butuh nilai, contoh: --tag Push261016"
+      [ $# -ge 2 ] || die "--tag butuh nilai, contoh: --tag Push261104"
       RELEASE_TAG="$2"; TAG_OVERRIDE=1; shift ;;
     --no-verify)       NO_VERIFY=1 ;;
     --force-conflicts) FORCE_CONFLICTS=1 ;;
@@ -344,17 +348,22 @@ fetch_latest() {
   tag=""
   # PENTING: hanya baris "name" aset yang dipercaya — teks body release
   # juga menyebut nama file .deb versi lain dan bisa mengotori tag-nya.
+  # Pola versi juga menerima akhiran revisi Debian ("-2" dst): build
+  # perbaikan upstream terbit sebagai revisi dari versi yang sama dan
+  # harus menang atas versi polosnya (is_newer memakai sort -V, yang
+  # memang mengurutkan 2.2.5-2 di atas 2.2.5). Aset "opencode-wrapper_*"
+  # SENGAJA tidak dicocokkan — itu varian lain, bukan paket native ini.
   while IFS= read -r line; do
     case "$line" in
       *'"tag_name": '*)
         tag="$(printf '%s' "$line" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')" ;;
       *'"name": "opencode1_'*_aarch64.deb*)
-        ver="$(printf '%s' "$line" | sed -n 's/.*"name": "opencode1_\([0-9][0-9.]*\)_aarch64\.deb.*/\1/p')"
+        ver="$(printf '%s' "$line" | sed -n 's/.*"name": "opencode1_\([0-9][0-9.]*\(-[0-9][0-9]*\)\?\)_aarch64\.deb.*/\1/p')"
         if [ -n "$ver" ] && { [ -z "$LATEST_V1_VER" ] || is_newer "$ver" "$LATEST_V1_VER"; }; then
           LATEST_V1_VER="$ver"; LATEST_V1_TAG="$tag"
         fi ;;
       *'"name": "opencode_'*_aarch64.deb*)
-        ver="$(printf '%s' "$line" | sed -n 's/.*"name": "opencode_\([0-9][0-9.]*\)_aarch64\.deb.*/\1/p')"
+        ver="$(printf '%s' "$line" | sed -n 's/.*"name": "opencode_\([0-9][0-9.]*\(-[0-9][0-9]*\)\?\)_aarch64\.deb.*/\1/p')"
         if [ -n "$ver" ] && { [ -z "$LATEST_V2_VER" ] || is_newer "$ver" "$LATEST_V2_VER"; }; then
           LATEST_V2_VER="$ver"; LATEST_V2_TAG="$tag"
         fi ;;
@@ -373,7 +382,7 @@ installed_version() {
     ver="$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true)"
   fi
   if [ -z "$ver" ] && command -v "$bin" >/dev/null 2>&1; then
-    ver="$("$bin" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+    ver="$("$bin" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?' | head -n 1 || true)"
   fi
   printf '%s' "$ver"
 }
@@ -490,8 +499,14 @@ install_one() {
     info "Memverifikasi SHA256..."
     curl -fsSL --retry 3 --connect-timeout 20 -o "$workdir/SHA256SUMS.txt" "$sums_url" \
       || die "Gagal mengunduh SHA256SUMS.txt dari release ${tag}."
-    if grep -F "  $file" "$workdir/SHA256SUMS.txt" > "$workdir/check.txt" 2>/dev/null \
-       || grep -F " $file" "$workdir/SHA256SUMS.txt" > "$workdir/check.txt" 2>/dev/null; then
+    # Format entri SHA256SUMS.txt berbeda-beda antar-release: ada yang
+    # polos ("<sum>  opencode_....deb"), ada yang berawalan "./" atau
+    # berprefix folder ("packing/.../opencode_....deb"). Jadi entri dicari
+    # berdasarkan nama file saja (bidang terakhir, awalan jalurnya dibuang),
+    # lalu baris cek ditulis ulang memakai nama file polos.
+    sum="$(awk -v f="$file" '{ p=$NF; sub(/.*\//, "", p); if (p == f) { print $1; exit } }' "$workdir/SHA256SUMS.txt")"
+    if [ -n "$sum" ]; then
+      printf '%s  %s\n' "$sum" "$file" > "$workdir/check.txt"
       ( cd "$workdir" && sha256sum -c check.txt ) \
         || die "Checksum TIDAK cocok untuk $file — pemasangan dibatalkan. File kemungkinan korup saat diunduh; jalankan ulang script untuk mengunduh ulang."
       ok "Checksum cocok."
