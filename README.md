@@ -27,14 +27,14 @@
 - [Tentang](#tentang)
 - [Prasyarat](#prasyarat)
 - [Memilih Versi](#memilih-versi)
-- [Instalasi](#instalasi)
+- [Pemasangan](#pemasangan)
   - [Script Installer (Otomatis)](#script-installer-otomatis)
   - [Pilihan A — OpenCode v1](#pilihan-a--opencode-v1-1195-3)
   - [Pilihan B — OpenCode v2](#pilihan-b--opencode-v2-232)
   - [Pilihan C — Software Source](#pilihan-c--software-source-apt--pacman)
 - [Cara Penggunaan](#cara-penggunaan)
 - [Lokasi Data & Konfigurasi](#lokasi-data--konfigurasi)
-- [Uninstall](#uninstall)
+- [Uninstall (Copot Pemasangan)](#uninstall-copot-pemasangan)
 - [Pemecahan Masalah](#pemecahan-masalah)
 - [Tanya Jawab (FAQ)](#tanya-jawab-faq)
 - [Catatan Teknis](#catatan-teknis)
@@ -122,7 +122,7 @@ nggak akan menghapus pengaturan generasi satunya.
 
 ---
 
-## Instalasi
+## Pemasangan
 
 File `.deb` versi terbaru adanya di release **Push261128** — kali ini
 v1 dan v2 lagi barengan di tag yang sama. Nggak selalu begitu sih:
@@ -136,7 +136,7 @@ sama, jadi jangan kaget kalau suatu hari tag-nya beda lagi.
 Cara paling cepat ya pakai script [`install.sh`](./install.sh) dari repo
 ini. Kamu tinggal jalanin, script yang mikir: dia nanya GitHub API versi
 terbaru tiap generasi itu apa (mode auto — saat ini v2: **2.3.2** dan
-v1: **1.19.5-3**, dua-duanya di Push261128; pin versi di dalam script cuma
+v1: **1.19.5-3**, dua-duanya di Push261128; versi cadangan di dalam script cuma
 cadangan kalau API-nya lagi nggak bisa dihubungi), terus dia unduh
 file-nya, cocokkan **SHA256**-nya sama `SHA256SUMS.txt` resmi, pasang
 pakai `dpkg -i`, dan terakhir dia buktiin sendiri hasilnya jalan.
@@ -185,7 +185,7 @@ masang v2 kayak biasa.
    `curl` terpasang (kalau belum, dia pasang sendiri).
 2. **Tentukan versi** — nanya GitHub API: versi tertinggi tiap generasi
    itu apa dan adanya di tag release mana. Kalau API nggak terjangkau,
-   dia pakai pin versi bawaannya dan ngasih tahu kamu.
+   dia pakai versi cadangan bawaannya dan ngasih tahu kamu.
 3. **Unduh** — file `.deb` diunduh pakai **progress bar yang ngikutin
    lebar layar** Termux kamu (ada spinner, persen, ukuran, dan perkiraan
    waktu selesai). Unduhannya punya batas waktu yang tegas dan dicoba
@@ -272,7 +272,7 @@ cd ~
 curl -fL --retry 3 -o opencode1_1.19.5-3_aarch64.deb \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode1_1.19.5-3_aarch64.deb"
 
-# 2. Verifikasi checksum (disarankan)
+# 2. Verifikasi SHA256 (disarankan)
 curl -fsSL -o SHA256SUMS.txt \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
 grep "opencode1_1.19.5-3_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
@@ -281,7 +281,7 @@ grep "opencode1_1.19.5-3_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 dpkg-deb -I opencode1_1.19.5-3_aarch64.deb    # metadata paket
 dpkg-deb -c opencode1_1.19.5-3_aarch64.deb    # daftar file di dalam paket
 
-# 4. Install
+# 4. Pasang
 dpkg -i opencode1_1.19.5-3_aarch64.deb
 
 # 5. Jadikan perintah `opencode`
@@ -290,7 +290,7 @@ ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
 # 6. Verifikasi
 opencode --version    # -> 1.19.5
 
-# 7. Bersihkan file installer
+# 7. Bersihkan file .deb
 rm -f opencode1_1.19.5-3_aarch64.deb SHA256SUMS.txt
 ```
 
@@ -311,7 +311,7 @@ cd ~
 curl -fL --retry 3 -o opencode_2.3.2_aarch64.deb \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode_2.3.2_aarch64.deb"
 
-# 2. Verifikasi checksum (disarankan)
+# 2. Verifikasi SHA256 (disarankan)
 curl -fsSL -o SHA256SUMS.txt \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
 grep "opencode_2.3.2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
@@ -320,13 +320,13 @@ grep "opencode_2.3.2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 dpkg-deb -I opencode_2.3.2_aarch64.deb    # metadata paket
 dpkg-deb -c opencode_2.3.2_aarch64.deb    # daftar file di dalam paket
 
-# 4. Install
+# 4. Pasang
 dpkg -i opencode_2.3.2_aarch64.deb
 
 # 5. Verifikasi
 opencode --version    # -> opencode v2.3.2
 
-# 6. Bersihkan file installer
+# 6. Bersihkan file .deb
 rm -f opencode_2.3.2_aarch64.deb SHA256SUMS.txt
 ```
 
@@ -355,14 +355,14 @@ curl -fsSL https://hope2333.github.io/repo/install.sh | sh -s -- --install openc
 echo "deb [trusted=yes arch=aarch64] https://github.com/Hope2333/opencode-termux/releases/latest/download/ ./" \
   > "$PREFIX/etc/apt/sources.list.d/hope2333.list"
 
-# Install
+# Pasang
 apt update && apt install opencode          # v2
 # atau
 apt update && apt install opencode1         # v1
 ```
 
 > Indeks `Packages.gz` cuma melacak **versi terbaru** per paket. Kalau
-> kamu mau *pin* versi tertentu, pakai instalasi manual (`dpkg -i`)
+> kamu mau mengunci versi tertentu, pakai instalasi manual (`dpkg -i`)
 > atau script installer.
 
 ---
@@ -400,7 +400,7 @@ pas masang lagi, login-nya tetap yang lama.
 
 ---
 
-## Uninstall
+## Uninstall (Copot Pemasangan)
 
 ```sh
 dpkg -r opencode1     # jika memasang v1 (Pilihan A)
@@ -547,7 +547,7 @@ tetap gagal juga:
 3. Kalau GitHub API balas error sesaat (rate limit buat alamat IP
    bersama), tunggu beberapa menit terus coba lagi.
 
-### Checksum tidak cocok
+### SHA256 tidak cocok
 
 Artinya file yang keunduh **nggak sama** dengan file resmi di release —
 penyebab terseringnya unduhan terputus/korup. Script bakal batalin
@@ -598,7 +598,7 @@ Nggak. Semua langkah jalan sebagai pengguna Termux biasa.
 Nggak. Update (dan downgrade, dan uninstall) cuma mengganti paket
 programnya. Konfigurasi, data, dan riwayat sesi tinggal di
 `~/.config/opencode*` dan `~/.local/share/opencode*`, terpisah dari
-paket — lihat juga [Uninstall](#uninstall).
+paket — lihat juga [Uninstall](#uninstall-copot-pemasangan).
 
 **Versi mana yang harus saya pasang?**
 v2, kecuali kamu punya alasan khusus buat tetap di 1.x. Buat pengguna

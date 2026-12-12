@@ -274,7 +274,7 @@ cd ~
 curl -fL --retry 3 -o opencode1_1.19.5-3_aarch64.deb \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode1_1.19.5-3_aarch64.deb"
 
-# 2. Verify the checksum (recommended)
+# 2. Verify the SHA256 (recommended)
 curl -fsSL -o SHA256SUMS.txt \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
 grep "opencode1_1.19.5-3_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
@@ -292,7 +292,7 @@ ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
 # 6. Verify
 opencode --version    # -> 1.19.5
 
-# 7. Clean up the installer files
+# 7. Clean up the .deb file
 rm -f opencode1_1.19.5-3_aarch64.deb SHA256SUMS.txt
 ```
 
@@ -313,7 +313,7 @@ cd ~
 curl -fL --retry 3 -o opencode_2.3.2_aarch64.deb \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode_2.3.2_aarch64.deb"
 
-# 2. Verify the checksum (recommended)
+# 2. Verify the SHA256 (recommended)
 curl -fsSL -o SHA256SUMS.txt \
   "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
 grep "opencode_2.3.2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
@@ -328,7 +328,7 @@ dpkg -i opencode_2.3.2_aarch64.deb
 # 5. Verify
 opencode --version    # -> opencode v2.3.2
 
-# 6. Clean up the installer files
+# 6. Clean up the .deb file
 rm -f opencode_2.3.2_aarch64.deb SHA256SUMS.txt
 ```
 
@@ -542,7 +542,7 @@ whether the download is actually moving or stuck. If it still fails:
 3. If the GitHub API throws a transient error (rate limit on a shared IP
    address), wait a few minutes and try again.
 
-### Checksum mismatch
+### SHA256 mismatch
 
 This means the file you downloaded is **not identical** to the official
 one in the release — most often because the download got interrupted or

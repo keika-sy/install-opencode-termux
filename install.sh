@@ -78,7 +78,7 @@ die()   { printf "${C_RED}[ERROR]${C_RESET} %s\n" "$*" >&2; exit 1; }
 
 # --- Progress unduhan ---------------------------------------------------------
 # Gaya: spinner braille + bar ▓░ + persen + ukuran + waktu berjalan + ETA (±).
-# Dipakai untuk unduhan daftar releases (API) dan file .deb.
+# Dipakai untuk unduhan daftar release (API) dan file .deb.
 SPIN_FRAMES=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
 DL_ARGS=()
 
@@ -223,7 +223,7 @@ Cara penentuan versi:
   Tanpa --version/--tag, script SELALU mengambil versi terbaru tiap
   generasi dari GitHub API (mode auto) — lengkap dengan tag release-nya,
   karena versi terbaru tiap generasi tidak selalu berada di release yang
-  sama. Pin versi di script (v2 2.3.2, v1 1.19.5-3) hanya cadangan bila API
+  sama. Versi cadangan di dalam script (v2 2.3.2, v1 1.19.5-3) hanya dipakai bila API
   tidak terjangkau. Opsi --tag menonaktifkan mode auto.
 EOF
 }
@@ -291,7 +291,7 @@ check_env() {
 
   # sha256sum (bagian dari coreutils, normalnya selalu ada di Termux)
   if [ "$NO_VERIFY" -eq 0 ] && ! command -v sha256sum >/dev/null 2>&1; then
-    warn "sha256sum tidak ditemukan — verifikasi checksum dilewati."
+    warn "sha256sum tidak ditemukan — verifikasi SHA256 dilewati."
     NO_VERIFY=1
   fi
 }
@@ -300,7 +300,7 @@ check_env() {
 do_uninstall() {
   case "$UNINSTALL" in
     v1|v2|all) ;;
-    *) die "--uninstall harus salah satu dari: v1 | v2 | all" ;;
+    *) die "--uninstall tidak dikenal: $UNINSTALL (pilihan: v1 | v2 | all)" ;;
   esac
   if [ "$UNINSTALL" = "v1" ] || [ "$UNINSTALL" = "all" ]; then
     info "Mencopot paket opencode1 (v1)..."
@@ -315,8 +315,8 @@ do_uninstall() {
     info "Mencopot paket opencode (v2)..."
     dpkg -r opencode || warn "Paket opencode tidak terpasang / gagal dicopot."
   fi
-  ok "Uninstall selesai."
-  info "Catatan: data & konfigurasi TIDAK ikut terhapus (~/.config/opencode dan ~/.config/opencode1 tetap ada). Bila ingin bersih total, jalankan: bash install.sh --wipe-data"
+  ok "Paket sudah dicopot."
+  info "Catatan: data & konfigurasi TIDAK ikut terhapus (~/.config/opencode dan ~/.config/opencode1 tetap ada). Kalau mau bersih total, jalankan: bash install.sh --wipe-data"
   exit 0
 }
 
@@ -370,7 +370,7 @@ is_newer() {
   [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | tail -n 1)" = "$1" ]
 }
 
-# Ambil versi terbaru per generasi dari daftar releases di GitHub API.
+# Ambil versi terbaru per generasi dari daftar release di GitHub API.
 # SENGAJA tidak memakai endpoint /releases/latest: upstream menandainya ke
 # batch lama karena batch-batch baru berstatus prerelease, jadi daftar
 # releases (termasuk prerelease) dipindai dan versi tertinggi per generasi
@@ -378,7 +378,7 @@ is_newer() {
 fetch_latest() {
   local tmpjson line tag ver attempt fetched=0
   tmpjson="$(mktemp "${TMPDIR:-/tmp}/opencode-releases.XXXXXX")" || return 1
-  info "Menghubungi GitHub API untuk daftar releases ${UPSTREAM}..."
+  info "Menghubungi GitHub API untuk daftar release ${UPSTREAM}..."
   # Unduh ke file dengan progress bar + timeout tegas: payload JSON ini
   # besar (±1-2MB) — mengunduhnya diam-diam ke variabel tanpa timeout
   # membuat script terlihat hang selamanya bila koneksi stall.
@@ -449,7 +449,7 @@ check_one() {
   local gen="$1" hver="$2" htag="$3" cur
   cur="$(installed_version "$gen")"
   if [ -z "$hver" ]; then
-    printf '  %-4s : %s — versi terbaru tidak ditemukan di daftar releases upstream\n' "$gen" "${cur:-belum terpasang}"
+    printf '  %-4s : %s — versi terbaru tidak ditemukan di daftar release upstream\n' "$gen" "${cur:-belum terpasang}"
     CHK_STATE="belum"
     [ -n "$cur" ] && CHK_STATE="terbaru"
     return 1
@@ -475,7 +475,7 @@ check_one() {
 }
 
 do_check_update() {
-  fetch_latest || die "Tidak bisa menghubungi GitHub API setelah 3 percobaan — cek koneksi internet kamu. Info offline dari pin script: v2 $V2_VERSION ($V2_TAG), v1 $V1_VERSION ($V1_TAG)."
+  fetch_latest || die "Tidak bisa menghubungi GitHub API setelah 3 percobaan — cek koneksi internet kamu. Info versi cadangan bawaan script: v2 $V2_VERSION ($V2_TAG), v1 $V1_VERSION ($V1_TAG)."
   echo "Hasil pengecekan — versi terpasang dibandingkan versi terbaru upstream:"
   local ada_update=0 ada_terpasang=0
   check_one "v2" "$LATEST_V2_VER" "$LATEST_V2_TAG" || true
@@ -486,7 +486,7 @@ do_check_update() {
   [ "$CHK_STATE" != "belum" ] && ada_terpasang=1
   echo
   if [ "$ada_update" -eq 1 ]; then
-    info "Ada pembaruan tersedia. Pasang dengan: bash install.sh --update"
+    info "Ada update tersedia. Pasang dengan: bash install.sh --update"
   elif [ "$ada_terpasang" -eq 1 ]; then
     ok "Semua generasi yang terpasang sudah versi terbaru."
   else
@@ -502,9 +502,9 @@ do_update() {
   if [ -n "$cur" ]; then
     any=1
     if [ -z "$LATEST_V2_VER" ]; then
-      warn "v2 terpasang ($cur), tapi versi terbaru v2 tidak ditemukan di daftar releases — dilewati."
+      warn "v2 terpasang ($cur), tapi versi terbaru v2 tidak ditemukan di daftar release — dilewati."
     elif is_newer "$LATEST_V2_VER" "$cur"; then
-      info "Memperbarui v2: $cur -> $LATEST_V2_VER (release $LATEST_V2_TAG)"
+      info "Memperbarui v2: $cur -> $LATEST_V2_VER (release $LATEST_V2_TAG)."
       install_one "v2" "$LATEST_V2_VER" "" "$LATEST_V2_TAG"
       updated=1
     else
@@ -515,9 +515,9 @@ do_update() {
   if [ -n "$cur" ]; then
     any=1
     if [ -z "$LATEST_V1_VER" ]; then
-      warn "v1 terpasang ($cur), tapi versi terbaru v1 tidak ditemukan di daftar releases — dilewati."
+      warn "v1 terpasang ($cur), tapi versi terbaru v1 tidak ditemukan di daftar release — dilewati."
     elif is_newer "$LATEST_V1_VER" "$cur"; then
-      info "Memperbarui v1: $cur -> $LATEST_V1_VER (release $LATEST_V1_TAG)"
+      info "Memperbarui v1: $cur -> $LATEST_V1_VER (release $LATEST_V1_TAG)."
       # Symlink 'opencode' hanya dipertahankan bila v2 tidak terpasang.
       if [ -z "$(installed_version "v2")" ]; then
         install_one "v1" "$LATEST_V1_VER" "symlink" "$LATEST_V1_TAG"
@@ -587,8 +587,8 @@ install_one() {
     if [ -n "$sum" ]; then
       printf '%s  %s\n' "$sum" "$file" > "$workdir/check.txt"
       ( cd "$workdir" && sha256sum -c check.txt ) \
-        || die "Checksum TIDAK cocok untuk $file — pemasangan dibatalkan. File kemungkinan korup saat diunduh; jalankan ulang script untuk mengunduh ulang."
-      ok "Checksum cocok."
+        || die "SHA256 TIDAK cocok untuk $file — pemasangan dibatalkan. File kemungkinan korup saat diunduh; jalankan ulang script untuk mengunduh ulang."
+      ok "SHA256 cocok."
     else
       die "$file tidak ditemukan di SHA256SUMS.txt release ${tag} — pemasangan dibatalkan (atau pakai --no-verify)."
     fi
@@ -601,12 +601,12 @@ install_one() {
     dpkg -i --force-conflicts "$workdir/$file"
   else
     dpkg -i "$workdir/$file" \
-      || die "dpkg gagal. Bila muncul konflik antar-generasi (\"conflicts with\"), coba lagi dengan --force-conflicts."
+      || die "dpkg gagal. Kalau muncul konflik antar-generasi (\"conflicts with\"), coba lagi dengan --force-conflicts."
   fi
 
   if [ "$KEEP_FILE" -eq 1 ]; then
     if cp -f "$workdir/$file" "./$file" 2>/dev/null; then
-      info "File installer disimpan di: $(pwd)/$file"
+      info "File .deb disimpan di: $(pwd)/$file"
     else
       warn "Pemasangan berhasil, tapi file .deb gagal disimpan ke folder saat ini (tidak bisa ditulis?) — lewati saja."
     fi
@@ -617,7 +617,7 @@ install_one() {
 
   if [ "$gen" = "v1" ] && [ "$make_symlink" = "symlink" ]; then
     ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
-    info "Symlink dibuat: opencode -> opencode1"
+    info "Symlink dibuat: opencode -> opencode1."
   fi
 
   ok "${pkg} ${version} terpasang."
@@ -668,9 +668,9 @@ if [ -n "$CUSTOM_VERSION" ]; then
          [ "$TARGET" = "both" ] && v1_tag="$V1_TAG" ;;
   esac
   case "$CUSTOM_VERSION" in 1.*) _cust_gen="v1" ;; *) _cust_gen="v2" ;; esac
-  info "Versi kustom diminta: $CUSTOM_VERSION (tag: $(gen_tag "$_cust_gen"))"
+  info "Versi kustom diminta: $CUSTOM_VERSION (tag: $(gen_tag "$_cust_gen"))."
 elif [ "$TAG_OVERRIDE" -eq 1 ]; then
-  info "Tag dipaksa via --tag/\$OPENCODE_TAG: memakai versi pin bawaan script."
+  info "Tag dipaksa via --tag/\$OPENCODE_TAG: memakai versi cadangan bawaan script."
 else
   # Mode AUTO (bawaan): selalu ambil versi terbaru dari GitHub API.
   # Pin di script hanya jadi cadangan bila API tidak terjangkau.
@@ -678,16 +678,16 @@ else
     if [ -n "$LATEST_V2_VER" ]; then
       v2_ver="$LATEST_V2_VER"; v2_tag="$LATEST_V2_TAG"
     else
-      warn "Versi terbaru v2 tidak ditemukan di daftar releases — memakai pin script (v2 $v2_ver)."
+      warn "Versi terbaru v2 tidak ditemukan di daftar release — memakai versi cadangan script (v2 $v2_ver)."
     fi
     if [ -n "$LATEST_V1_VER" ]; then
       v1_ver="$LATEST_V1_VER"; v1_tag="$LATEST_V1_TAG"
     else
-      warn "Versi terbaru v1 tidak ditemukan di daftar releases — memakai pin script (v1 $v1_ver)."
+      warn "Versi terbaru v1 tidak ditemukan di daftar release — memakai versi cadangan script (v1 $v1_ver)."
     fi
-    info "Mode auto: versi terbaru upstream — v2 $v2_ver (${v2_tag:-$V2_TAG}), v1 $v1_ver (${v1_tag:-$V1_TAG})"
+    info "Mode otomatis: versi terbaru upstream — v2 $v2_ver (${v2_tag:-$V2_TAG}), v1 $v1_ver (${v1_tag:-$V1_TAG})."
   else
-    warn "GitHub API tidak terjangkau — memakai versi pin bawaan script (v2 $v2_ver, v1 $v1_ver)."
+    warn "GitHub API tidak terjangkau — memakai versi cadangan bawaan script (v2 $v2_ver, v1 $v1_ver)."
   fi
 fi
 
@@ -741,7 +741,7 @@ run_menu() {
     printf "  2) Pasang OpenCode v1 saja\n"
     printf "  3) Pasang v1 + v2 berdampingan\n"
     printf "  4) Cek update\n"
-    printf "  5) Update paket terpasang\n"
+    printf "  5) Perbarui paket terpasang\n"
     printf "  6) Copot pemasangan...\n"
     printf "  7) Bantuan\n"
     printf "  0) Keluar\n\n"
@@ -770,7 +770,7 @@ run_menu() {
       *) warn "Pilihan tidak dikenal: $choice — masukkan angka 0-7."; continue ;;
     esac
     if [ "$rc" -ne 0 ]; then
-      warn "Aksi terakhir berakhir dengan kode error $rc (lihat pesan error di atas)."
+      warn "Aksi terakhir berakhir dengan kode kesalahan $rc (lihat pesan error di atas)."
     fi
     menu_pause
   done
