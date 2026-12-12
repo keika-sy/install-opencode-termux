@@ -6,14 +6,13 @@
 # Build upstream: https://github.com/Hope2333/opencode-termux
 #
 # Versi bawaan (batch terbaru tiap generasi saat script ini ditulis):
-#   - OpenCode v2 : 2.2.5-2  (paket: opencode,  release Push261104)
-#   - OpenCode v1 : 1.19.5   (paket: opencode1, release Push261105)
+#   - OpenCode v2 : 2.3.2    (paket: opencode,  release Push261128)
+#   - OpenCode v1 : 1.19.5-3 (paket: opencode1, release Push261128)
 # Per generasi tag-nya bisa berbeda — versi terbaru tiap generasi tidak
-# selalu berada di release yang sama. Akhiran "-2" adalah nomor revisi
-# build Debian: build perbaikan upstream terbit sebagai revisi dari versi
-# yang sama (2.2.5-2 memuat perbaikan crash TUI Android 15/16 yang belum
-# ada di 2.2.5 polos), dan revisi selalu dianggap lebih baru dari versi
-# polosnya.
+# selalu berada di release yang sama (saat ini kebetulan sama-sama di
+# Push261128). Akhiran "-3" adalah nomor revisi build Debian: build
+# perbaikan upstream terbit sebagai revisi dari versi yang sama, dan
+# revisi selalu dianggap lebih baru dari versi polosnya.
 #
 # Contoh pemakaian:
 #   bash install.sh                 # menu interaktif (bila di terminal)
@@ -34,10 +33,10 @@
 set -euo pipefail
 
 # --- Konfigurasi bawaan ------------------------------------------------------
-V2_VERSION="2.2.5-2"
-V1_VERSION="1.19.5"
-V2_TAG="Push261104"
-V1_TAG="Push261105"
+V2_VERSION="2.3.2"
+V1_VERSION="1.19.5-3"
+V2_TAG="Push261128"
+V1_TAG="Push261128"
 UPSTREAM="Hope2333/opencode-termux"
 # --tag / $OPENCODE_TAG menimpa tag untuk SEMUA generasi sekaligus.
 TAG_OVERRIDE=0
@@ -102,7 +101,7 @@ fmt_size() {
 dl_progress() {
   local url="$1" out="$2" label="$3" total="${4:-0}"
   local start=$SECONDS elapsed=0 done=0 pct=0 eta=0 i=0
-  local frame pid rc cols line suffix bar lbl lbl_max bar_w filled empty
+  local frame pid rc cols line suffix bar lbl lbl_max bar_w filled empty sz
   : > "$out" 2>/dev/null || true
   curl -fsSL "${DL_ARGS[@]}" -o "$out" "$url" &
   pid=$!
@@ -194,7 +193,7 @@ Pilihan versi (mode pasang):
                         (generasi mengikuti awalan versi: 1.x -> v1, 2.x -> v2;
                         tentukan juga --tag bila versi itu bukan versi bawaan)
   --tag <tag>           Paksa satu tag release upstream untuk semua generasi
-                        (bawaan: per generasi — v2 Push261104, v1 Push261105)
+                        (bawaan: per generasi — saat ini sama-sama Push261128)
 
 Opsi lanjutan:
   --no-verify           Lewati verifikasi SHA256 (tidak disarankan; bawaan:
@@ -218,12 +217,13 @@ Contoh:
   bash install.sh --check-update        # ada update atau tidak?
   bash install.sh --update              # pasang update-nya
   bash install.sh --uninstall all       # copot semua
+  bash install.sh --wipe-data           # hapus semua data (reset total)
 
 Cara penentuan versi:
   Tanpa --version/--tag, script SELALU mengambil versi terbaru tiap
   generasi dari GitHub API (mode auto) — lengkap dengan tag release-nya,
   karena versi terbaru tiap generasi tidak selalu berada di release yang
-  sama. Pin versi di script (v2 2.2.5-2, v1 1.19.5) hanya cadangan bila API
+  sama. Pin versi di script (v2 2.3.2, v1 1.19.5-3) hanya cadangan bila API
   tidak terjangkau. Opsi --tag menonaktifkan mode auto.
 EOF
 }
@@ -236,10 +236,10 @@ while [ $# -gt 0 ]; do
     --v1)   TARGET="v1" ;;
     --both) TARGET="both" ;;
     --version)
-      [ $# -ge 2 ] || die "--version butuh nilai, contoh: --version 2.2.5-2"
+      [ $# -ge 2 ] || die "--version butuh nilai, contoh: --version 2.3.2"
       CUSTOM_VERSION="$2"; shift ;;
     --tag)
-      [ $# -ge 2 ] || die "--tag butuh nilai, contoh: --tag Push261104"
+      [ $# -ge 2 ] || die "--tag butuh nilai, contoh: --tag Push261128"
       RELEASE_TAG="$2"; TAG_OVERRIDE=1; shift ;;
     --no-verify)       NO_VERIFY=1 ;;
     --force-conflicts) FORCE_CONFLICTS=1 ;;
@@ -256,6 +256,12 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+# Tag dari --tag/$OPENCODE_TAG masuk ke URL unduhan: validasi formatnya
+# sejak awal supaya salah ketik ketahuan sebelum apa pun diunduh.
+if [ "$TAG_OVERRIDE" -eq 1 ] && ! printf '%s' "$RELEASE_TAG" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+  die "Format tag tidak dikenal: $RELEASE_TAG (contoh yang benar: Push261128)"
+fi
 
 # --- Pemeriksaan lingkungan -------------------------------------------------------
 check_env() {
@@ -355,7 +361,7 @@ do_wipe_data() {
 }
 
 # --- Cek update ----------------------------------------------------------------------
-API_URL="https://api.github.com/repos/${UPSTREAM}/releases?per_page=10"
+API_URL="https://api.github.com/repos/${UPSTREAM}/releases?per_page=20"
 LATEST_V2_VER=""; LATEST_V2_TAG=""
 LATEST_V1_VER=""; LATEST_V1_TAG=""
 
@@ -416,8 +422,11 @@ fetch_latest() {
     esac
   done < "$tmpjson"
   rm -f "$tmpjson"
-  [ -n "$LATEST_V2_VER" ] || return 1
-  [ -n "$LATEST_V1_VER" ] || return 1
+  # Sukses parsial itu cukup: bila satu generasi tidak ditemukan di daftar
+  # releases (mis. jatuh dari halaman pertama, atau upstream berhenti
+  # menerbitkan .deb generasi itu), generasi satunya tetap dipakai dan
+  # yang hilang jatuh ke pin script — bukan gagal total.
+  [ -n "$LATEST_V2_VER" ] || [ -n "$LATEST_V1_VER" ]
 }
 
 # Versi paket yang terpasang untuk satu generasi (kosong bila tidak terpasang)
@@ -439,6 +448,12 @@ CHK_STATE=""
 check_one() {
   local gen="$1" hver="$2" htag="$3" cur
   cur="$(installed_version "$gen")"
+  if [ -z "$hver" ]; then
+    printf '  %-4s : %s — versi terbaru tidak ditemukan di daftar releases upstream\n' "$gen" "${cur:-belum terpasang}"
+    CHK_STATE="belum"
+    [ -n "$cur" ] && CHK_STATE="terbaru"
+    return 1
+  fi
   if [ -z "$cur" ]; then
     printf '  %-4s : belum terpasang — versi terbaru %s (release %s)\n' "$gen" "$hver" "$htag"
     CHK_STATE="belum"
@@ -448,6 +463,11 @@ check_one() {
     printf '  %-4s : %s -> %s (release %s) — UPDATE TERSEDIA\n' "$gen" "$cur" "$hver" "$htag"
     CHK_STATE="update"
     return 0
+  fi
+  if is_newer "$cur" "$hver"; then
+    printf '  %-4s : %s — lebih baru dari versi upstream terakhir (%s)\n' "$gen" "$cur" "$hver"
+    CHK_STATE="terbaru"
+    return 1
   fi
   printf '  %-4s : %s — sudah versi terbaru\n' "$gen" "$cur"
   CHK_STATE="terbaru"
@@ -481,7 +501,9 @@ do_update() {
   cur="$(installed_version "v2")"
   if [ -n "$cur" ]; then
     any=1
-    if is_newer "$LATEST_V2_VER" "$cur"; then
+    if [ -z "$LATEST_V2_VER" ]; then
+      warn "v2 terpasang ($cur), tapi versi terbaru v2 tidak ditemukan di daftar releases — dilewati."
+    elif is_newer "$LATEST_V2_VER" "$cur"; then
       info "Memperbarui v2: $cur -> $LATEST_V2_VER (release $LATEST_V2_TAG)"
       install_one "v2" "$LATEST_V2_VER" "" "$LATEST_V2_TAG"
       updated=1
@@ -492,7 +514,9 @@ do_update() {
   cur="$(installed_version "v1")"
   if [ -n "$cur" ]; then
     any=1
-    if is_newer "$LATEST_V1_VER" "$cur"; then
+    if [ -z "$LATEST_V1_VER" ]; then
+      warn "v1 terpasang ($cur), tapi versi terbaru v1 tidak ditemukan di daftar releases — dilewati."
+    elif is_newer "$LATEST_V1_VER" "$cur"; then
       info "Memperbarui v1: $cur -> $LATEST_V1_VER (release $LATEST_V1_TAG)"
       # Symlink 'opencode' hanya dipertahankan bila v2 tidak terpasang.
       if [ -z "$(installed_version "v2")" ]; then
@@ -522,6 +546,11 @@ install_one() {
   local pkg file url sums_url workdir total
   if [ "$gen" = "v2" ]; then pkg="opencode"; else pkg="opencode1"; fi
   [ -n "$tag" ] || tag="$(gen_tag "$gen")"
+  # Tag masuk ke URL unduhan: tolak karakter di luar pola tag release
+  # (menangkap --tag/$OPENCODE_TAG yang salah ketik atau ber-"../").
+  if ! printf '%s' "$tag" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+    die "Format tag tidak dikenal: $tag (contoh yang benar: Push261128)"
+  fi
   file="${pkg}_${version}_aarch64.deb"
   url="https://github.com/${UPSTREAM}/releases/download/${tag}/${file}"
   sums_url="https://github.com/${UPSTREAM}/releases/download/${tag}/SHA256SUMS.txt"
@@ -538,8 +567,12 @@ install_one() {
   info "Mengunduh ${file} (release ${tag})..."
   total=$(curl -sIL --connect-timeout 20 "$url" 2>/dev/null | grep -i '^content-length:' | tail -n 1 | tr -dc '0-9' || true)
   DL_ARGS=(--retry 3 --connect-timeout 20)
-  dl_progress "$url" "$workdir/$file" "$file" "${total:-0}" \
-    || die "Unduhan gagal: $url — cek koneksi internet kamu, lalu jalankan ulang script ini."
+  if ! dl_progress "$url" "$workdir/$file" "$file" "${total:-0}"; then
+    if [ -n "$CUSTOM_VERSION" ] && [ "$TAG_OVERRIDE" -eq 0 ]; then
+      die "Unduhan gagal: $url — versi $CUSTOM_VERSION mungkin berada di release lain; tentukan juga --tag <tag release-nya> (lihat daftar release upstream), atau cek koneksi internet kamu."
+    fi
+    die "Unduhan gagal: $url — cek koneksi internet kamu, lalu jalankan ulang script ini."
+  fi
 
   if [ "$NO_VERIFY" -eq 0 ]; then
     info "Memverifikasi SHA256..."
@@ -572,8 +605,11 @@ install_one() {
   fi
 
   if [ "$KEEP_FILE" -eq 1 ]; then
-    cp -f "$workdir/$file" "./$file"
-    info "File installer disimpan di: $(pwd)/$file"
+    if cp -f "$workdir/$file" "./$file" 2>/dev/null; then
+      info "File installer disimpan di: $(pwd)/$file"
+    else
+      warn "Pemasangan berhasil, tapi file .deb gagal disimpan ke folder saat ini (tidak bisa ditulis?) — lewati saja."
+    fi
   fi
 
   rm -rf "$workdir"
@@ -596,6 +632,7 @@ printf "Panduan lengkap: https://github.com/keika-sy/install-opencode-termux\n\n
 check_env
 
 if [ -n "$UNINSTALL" ]; then
+  [ -z "$MODE" ] || warn "Opsi --uninstall dijalankan lebih dulu; opsi mode lain (--menu/--check-update/--update/--wipe-data) diabaikan."
   do_uninstall
 fi
 
@@ -617,21 +654,38 @@ do_install() {
 v2_ver="$V2_VERSION"; v2_tag=""
 v1_ver="$V1_VERSION"; v1_tag=""
 if [ -n "$CUSTOM_VERSION" ]; then
+  # Format ketat: nilai ini masuk ke nama file dan URL unduhan, jadi
+  # karakter di luar pola versi (termasuk "../") ditolak di sini.
+  if ! printf '%s' "$CUSTOM_VERSION" | grep -qE '^[12]\.[0-9]+\.[0-9]+(-[0-9]+)?$'; then
+    die "Format versi tidak dikenal: $CUSTOM_VERSION (contoh yang benar: 2.3.2 atau 1.19.5-3)"
+  fi
   case "$CUSTOM_VERSION" in
-    1.*) v1_ver="$CUSTOM_VERSION"; [ "$TARGET" = "both" ] || TARGET="v1" ;;
-    2.*) v2_ver="$CUSTOM_VERSION"; [ "$TARGET" = "both" ] || TARGET="v2" ;;
-    *)   die "Format versi tidak dikenal: $CUSTOM_VERSION (harus diawali 1. atau 2.)" ;;
+    1.*) v1_ver="$CUSTOM_VERSION"; [ "$TARGET" = "both" ] || TARGET="v1"
+         # Mode both: --tag hanya berlaku untuk generasi versi kustom ini;
+         # generasi satunya memakai pin + tag pin-nya sendiri.
+         [ "$TARGET" = "both" ] && v2_tag="$V2_TAG" ;;
+    2.*) v2_ver="$CUSTOM_VERSION"; [ "$TARGET" = "both" ] || TARGET="v2"
+         [ "$TARGET" = "both" ] && v1_tag="$V1_TAG" ;;
   esac
-  info "Versi kustom diminta: $CUSTOM_VERSION (tag: $(gen_tag "$TARGET"))"
+  case "$CUSTOM_VERSION" in 1.*) _cust_gen="v1" ;; *) _cust_gen="v2" ;; esac
+  info "Versi kustom diminta: $CUSTOM_VERSION (tag: $(gen_tag "$_cust_gen"))"
 elif [ "$TAG_OVERRIDE" -eq 1 ]; then
-  info "Tag dipaksa via --tag/$OPENCODE_TAG: memakai versi pin bawaan script."
+  info "Tag dipaksa via --tag/\$OPENCODE_TAG: memakai versi pin bawaan script."
 else
   # Mode AUTO (bawaan): selalu ambil versi terbaru dari GitHub API.
   # Pin di script hanya jadi cadangan bila API tidak terjangkau.
   if fetch_latest; then
-    v2_ver="$LATEST_V2_VER"; v2_tag="$LATEST_V2_TAG"
-    v1_ver="$LATEST_V1_VER"; v1_tag="$LATEST_V1_TAG"
-    info "Mode auto: versi terbaru upstream — v2 $v2_ver ($v2_tag), v1 $v1_ver ($v1_tag)"
+    if [ -n "$LATEST_V2_VER" ]; then
+      v2_ver="$LATEST_V2_VER"; v2_tag="$LATEST_V2_TAG"
+    else
+      warn "Versi terbaru v2 tidak ditemukan di daftar releases — memakai pin script (v2 $v2_ver)."
+    fi
+    if [ -n "$LATEST_V1_VER" ]; then
+      v1_ver="$LATEST_V1_VER"; v1_tag="$LATEST_V1_TAG"
+    else
+      warn "Versi terbaru v1 tidak ditemukan di daftar releases — memakai pin script (v1 $v1_ver)."
+    fi
+    info "Mode auto: versi terbaru upstream — v2 $v2_ver (${v2_tag:-$V2_TAG}), v1 $v1_ver (${v1_tag:-$V1_TAG})"
   else
     warn "GitHub API tidak terjangkau — memakai versi pin bawaan script (v2 $v2_ver, v1 $v1_ver)."
   fi
@@ -725,6 +779,9 @@ run_menu() {
 # --- Titik masuk: menu / pemasangan -------------------------------------------------------
 if [ "$MODE" = "menu" ]; then
   tty_available || die "Menu interaktif membutuhkan terminal. Jalankan script langsung dari Termux, atau pakai opsi CLI (lihat --help)."
+  if [ -n "$CUSTOM_VERSION" ] || [ "$TAG_OVERRIDE" -eq 1 ]; then
+    warn "Mode menu: opsi --version/--tag diabaikan — pilihan versi diatur dari menu."
+  fi
   run_menu
   exit 0
 fi
