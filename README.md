@@ -29,8 +29,8 @@
 - [Memilih Versi](#memilih-versi)
 - [Instalasi](#instalasi)
   - [Script Installer (Otomatis)](#script-installer-otomatis)
-  - [Pilihan A — OpenCode v1](#pilihan-a--opencode-v1-1195)
-  - [Pilihan B — OpenCode v2](#pilihan-b--opencode-v2-225-2)
+  - [Pilihan A — OpenCode v1](#pilihan-a--opencode-v1-1195-3)
+  - [Pilihan B — OpenCode v2](#pilihan-b--opencode-v2-232)
   - [Pilihan C — Software Source](#pilihan-c--software-source-apt--pacman)
 - [Cara Penggunaan](#cara-penggunaan)
 - [Lokasi Data & Konfigurasi](#lokasi-data--konfigurasi)
@@ -90,8 +90,8 @@ Ada **dua generasi** OpenCode yang bisa dipasang. Ini ringkasannya:
 
 | Versi | Perintah | Versi Terbaru | File `.deb` |
 |:-----:|:--------:|:-------------:|:------------|
-| **v1** | `opencode1` | `1.19.5` | `opencode1_1.19.5_aarch64.deb` |
-| **v2** | `opencode` | `2.2.5-2` | `opencode_2.2.5-2_aarch64.deb` |
+| **v1** | `opencode1` | `1.19.5-3` | `opencode1_1.19.5-3_aarch64.deb` |
+| **v2** | `opencode` | `2.3.2` | `opencode_2.3.2_aarch64.deb` |
 
 | | v1 (1.18.x – 1.19.x) | v2 (2.0.x – 2.1.x) |
 |---|---|---|
@@ -103,7 +103,7 @@ Bedanya apa sih? v2 itu seri rilis terbaru OpenCode — fitur dan perbaikan
 paling baru masuknya ke sini, jadi buat pemakaian biasa **pilih v2 aja**.
 v1 itu seri 1.x yang masih dipelihara upstream buat yang butuh
 kompatibilitas (misalnya konfigurasi lama yang belum pindah). Build v1
-upstream sekarang sampai **1.19.5**, tapi seri 1.x memang jalannya lebih
+upstream sekarang sampai **1.19.5-3**, tapi seri 1.x memang jalannya lebih
 lambat — fitur paling baru tetap masuk ke v2 duluan. Oh ya, data dan
 konfigurasi kedua generasi ini terpisah total, jadi pindah generasi
 nggak akan menghapus pengaturan generasi satunya.
@@ -124,19 +124,19 @@ nggak akan menghapus pengaturan generasi satunya.
 
 ## Instalasi
 
-File `.deb` versi terbaru adanya di release per generasi: **v2 di
-Push261104**, **v1 di Push261105**. Iya, tag-nya beda — versi terbaru tiap
-generasi memang nggak selalu nongol di release yang sama.
+File `.deb` versi terbaru adanya di release **Push261128** — kali ini
+v1 dan v2 lagi barengan di tag yang sama. Nggak selalu begitu sih:
+versi terbaru tiap generasi memang nggak selalu nongol di release yang
+sama, jadi jangan kaget kalau suatu hari tag-nya beda lagi.
 
-> v2: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261104>
-> v1: <https://github.com/Hope2333/opencode-termux/releases/tag/Push261105>
+> <https://github.com/Hope2333/opencode-termux/releases/tag/Push261128>
 
 ### Script Installer (Otomatis)
 
 Cara paling cepat ya pakai script [`install.sh`](./install.sh) dari repo
 ini. Kamu tinggal jalanin, script yang mikir: dia nanya GitHub API versi
-terbaru tiap generasi itu apa (mode auto — saat ini v2: **2.2.5-2** di
-Push261104, v1: **1.19.5** di Push261105; pin versi di dalam script cuma
+terbaru tiap generasi itu apa (mode auto — saat ini v2: **2.3.2** dan
+v1: **1.19.5-3**, dua-duanya di Push261128; pin versi di dalam script cuma
 cadangan kalau API-nya lagi nggak bisa dihubungi), terus dia unduh
 file-nya, cocokkan **SHA256**-nya sama `SHA256SUMS.txt` resmi, pasang
 pakai `dpkg -i`, dan terakhir dia buktiin sendiri hasilnya jalan.
@@ -245,8 +245,8 @@ Contoh keluaran `--check-update` (v2 bisa diperbarui, v1 belum terpasang):
 
 ```text
 Hasil pengecekan — versi terpasang dibandingkan versi terbaru upstream:
-  v2   : 2.0.32 -> 2.2.5-2 (release Push261104) — UPDATE TERSEDIA
-  v1   : belum terpasang — versi terbaru 1.19.5 (release Push261105)
+  v2   : 2.0.32 -> 2.3.2 (release Push261128) — UPDATE TERSEDIA
+  v1   : belum terpasang — versi terbaru 1.19.5-3 (release Push261128)
 
 [INFO] Ada pembaruan tersedia. Pasang dengan: bash install.sh --update
 ```
@@ -260,7 +260,7 @@ perlu kamu lakukan.
 > prerelease) dan ngambil versi tertinggi per generasi beserta tag
 > release-nya. Makanya dia nggak gampang ketinggalan versi.
 
-### Pilihan A — OpenCode v1 (1.19.5)
+### Pilihan A — OpenCode v1 (1.19.5-3)
 
 > Paket v1 masang binary bernama `opencode1`. Biar bisa dipanggil pakai
 > perintah `opencode` juga, dibuatlah *symlink* (langkah 5 di bawah).
@@ -269,20 +269,20 @@ perlu kamu lakukan.
 ```sh
 # 1. Unduh
 cd ~
-curl -fL --retry 3 -o opencode1_1.19.5_aarch64.deb \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261105/opencode1_1.19.5_aarch64.deb"
+curl -fL --retry 3 -o opencode1_1.19.5-3_aarch64.deb \
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode1_1.19.5-3_aarch64.deb"
 
 # 2. Verifikasi checksum (disarankan)
 curl -fsSL -o SHA256SUMS.txt \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261105/SHA256SUMS.txt"
-grep "opencode1_1.19.5_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
+grep "opencode1_1.19.5-3_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 
 # 3. Periksa isi paket (opsional)
-dpkg-deb -I opencode1_1.19.5_aarch64.deb    # metadata paket
-dpkg-deb -c opencode1_1.19.5_aarch64.deb    # daftar file di dalam paket
+dpkg-deb -I opencode1_1.19.5-3_aarch64.deb    # metadata paket
+dpkg-deb -c opencode1_1.19.5-3_aarch64.deb    # daftar file di dalam paket
 
 # 4. Install
-dpkg -i opencode1_1.19.5_aarch64.deb
+dpkg -i opencode1_1.19.5-3_aarch64.deb
 
 # 5. Jadikan perintah `opencode`
 ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
@@ -291,16 +291,16 @@ ln -sf "$PREFIX/bin/opencode1" "$PREFIX/bin/opencode"
 opencode --version    # -> 1.19.5
 
 # 7. Bersihkan file installer
-rm -f opencode1_1.19.5_aarch64.deb SHA256SUMS.txt
+rm -f opencode1_1.19.5-3_aarch64.deb SHA256SUMS.txt
 ```
 
-### Pilihan B — OpenCode v2 (2.2.5-2)
+### Pilihan B — OpenCode v2 (2.3.2)
 
-> **Catatan soal nama file:** akhiran `-2` itu nomor revisi build-nya.
-> Build revisi inilah yang memuat perbaikan bug crash TUI Android 15/16
-> (lihat [Pemecahan Masalah](#v2-214-crash-di-android-1516-pointer-exceeds-safe-integer-range)) —
-> versi `2.2.5` polos di release Push261103 terbit *sebelum* perbaikan
-> itu, jadi jangan salah ambil.
+> **Catatan:** perbaikan bug crash TUI Android 15/16 sudah masuk sejak
+> build revisi **2.2.5-2**, jadi 2.3.2 ini aman. Yang perlu dihindari
+> cuma versi **2.1.4** dan **2.2.5 polos** (release Push261103, terbit
+> *sebelum* perbaikannya) — detailnya di
+> [Pemecahan Masalah](#v2-214-crash-di-android-1516-pointer-exceeds-safe-integer-range).
 
 > Paket v2 masang binary yang namanya memang sudah `opencode`, jadi
 > nggak ada langkah tambahan apa-apa.
@@ -308,30 +308,30 @@ rm -f opencode1_1.19.5_aarch64.deb SHA256SUMS.txt
 ```sh
 # 1. Unduh
 cd ~
-curl -fL --retry 3 -o opencode_2.2.5-2_aarch64.deb \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261104/opencode_2.2.5-2_aarch64.deb"
+curl -fL --retry 3 -o opencode_2.3.2_aarch64.deb \
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/opencode_2.3.2_aarch64.deb"
 
 # 2. Verifikasi checksum (disarankan)
 curl -fsSL -o SHA256SUMS.txt \
-  "https://github.com/Hope2333/opencode-termux/releases/download/Push261104/SHA256SUMS.txt"
-grep "opencode_2.2.5-2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
+  "https://github.com/Hope2333/opencode-termux/releases/download/Push261128/SHA256SUMS.txt"
+grep "opencode_2.3.2_aarch64.deb" SHA256SUMS.txt | sha256sum -c -
 
 # 3. Periksa isi paket (opsional)
-dpkg-deb -I opencode_2.2.5-2_aarch64.deb    # metadata paket
-dpkg-deb -c opencode_2.2.5-2_aarch64.deb    # daftar file di dalam paket
+dpkg-deb -I opencode_2.3.2_aarch64.deb    # metadata paket
+dpkg-deb -c opencode_2.3.2_aarch64.deb    # daftar file di dalam paket
 
 # 4. Install
-dpkg -i opencode_2.2.5-2_aarch64.deb
+dpkg -i opencode_2.3.2_aarch64.deb
 
 # 5. Verifikasi
-opencode --version    # -> opencode v2.2.5
+opencode --version    # -> opencode v2.3.2
 
 # 6. Bersihkan file installer
-rm -f opencode_2.2.5-2_aarch64.deb SHA256SUMS.txt
+rm -f opencode_2.3.2_aarch64.deb SHA256SUMS.txt
 ```
 
-> Versi v2 tersedia dari `2.0.0` sampai `2.2.5`, dan v1 dari `1.18.8`
-> sampai `1.19.5`. Versi-versi itu tersebar di beberapa tag release —
+> Versi v2 tersedia dari `2.0.0` sampai `2.3.2`, dan v1 dari `1.18.8`
+> sampai `1.19.5-3`. Versi-versi itu tersebar di beberapa tag release —
 > buat versi selain yang terbaru, ganti juga **tag** pada URL (misalnya
 > `2.0.27` ada di tag `Push261013`), atau pakai script installer dengan
 > opsi `--version` + `--tag`. Ini juga cara buat *downgrade* — misalnya
@@ -473,7 +473,8 @@ bash install.sh --update
 Satu jebakan kecil: versi **2.2.5 polos** (release Push261103) terbit
 *sebelum* perbaikan ini, jadi dia kemungkinan masih kena bug yang
 sama. Yang aman itu yang ada akhiran revisinya: **2.2.5-2**. Script
-installer di repo ini sudah tahu bedanya dan bakal milih 2.2.5-2
+installer di repo ini sudah tahu bedanya dan bakal milih versi
+terbaru yang sudah memuat perbaikannya
 secara otomatis.
 
 Kalau kamu memang mau tetap di versi lama, **2.0.32** dan **2.0.24**
@@ -528,7 +529,7 @@ gagal dengan pesan itu (biasanya pas masang v1), tambahkan opsi
 `--force-conflicts`:
 
 ```sh
-dpkg -i --force-conflicts opencode1_1.19.5_aarch64.deb
+dpkg -i --force-conflicts opencode1_1.19.5-3_aarch64.deb
 ```
 
 ### Unduhan gagal, berhenti, atau script terasa menggantung
@@ -580,8 +581,8 @@ Dua-duanya bisa dipasang barengan, tapi nama perintahnya sama-sama
 | `opencode1` | v1 | Tanpa *symlink* `opencode` |
 
 ```sh
-dpkg -i opencode_2.2.5-2_aarch64.deb      # v2  -> perintah `opencode`
-dpkg -i --force-conflicts opencode1_1.19.5_aarch64.deb   # v1 -> perintah `opencode1`
+dpkg -i opencode_2.3.2_aarch64.deb      # v2  -> perintah `opencode`
+dpkg -i --force-conflicts opencode1_1.19.5-3_aarch64.deb   # v1 -> perintah `opencode1`
 ```
 
 Atau jalanin aja script installer pakai `bash install.sh --both`.
@@ -601,7 +602,7 @@ paket — lihat juga [Uninstall](#uninstall).
 
 **Versi mana yang harus saya pasang?**
 v2, kecuali kamu punya alasan khusus buat tetap di 1.x. Buat pengguna
-**Android 15/16**: versi terbaru (2.2.5-2) sudah aman — bug crash TUI
+**Android 15/16**: versi terbaru (2.3.2) sudah aman — bug crash TUI
 yang dulu kena di 2.1.4 sudah diperbaiki di build itu (detailnya di
 Pemecahan Masalah).
 
@@ -630,7 +631,7 @@ OpenCode tetap butuh internet buat ngobrol sama penyedia model AI
 yang kamu pakai.
 
 **Berapa ukuran yang diunduh?**
-Paket `.deb` itu puluhan MB (v2 2.2.5-2: sekitar 81 MB), ditambah file
+Paket `.deb` itu puluhan MB (v2 2.3.2: sekitar 80 MB), ditambah file
 checksum kecil. Siapin ruang kosong ± 200 MB biar proses ekstraksi
 `dpkg` leluasa.
 
