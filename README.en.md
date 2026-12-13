@@ -155,13 +155,13 @@ script shows a menu like this:
 
 ```text
 === Menu Utama ===
-Status terpasang saat ini: v2 = 2.0.31 | v1 = belum terpasang
+Status terpasang saat ini: v2 = 2.3.2 | v1 = belum terpasang
 
   1) Pasang OpenCode v2 (versi terbaru)
   2) Pasang OpenCode v1 saja
   3) Pasang v1 + v2 berdampingan
   4) Cek update
-  5) Update paket terpasang
+  5) Perbarui paket terpasang
   6) Copot pemasangan...
   7) Bantuan
   0) Keluar
@@ -490,6 +490,19 @@ plain 2.2.5). A `.deb` can simply be overwritten with another version
 One note: non-TUI modes like `opencode serve` and `opencode run "..."`
 probably still work on 2.1.4 since the crash lives in the TUI path,
 but that hasn't been officially verified.
+
+### v2 stuck on "Starting background server..."
+
+If `opencode` hangs on `Starting background server...` and never
+moves, that's a known symptom on **v2 2.2.5**: the background server
+never becomes reachable, likely from that version's
+web-UI/service-start path — not your Termux environment's fault. The
+upstream maintainer recommends going straight to **2.3.2**
+(Push261128 release):
+
+```sh
+bash install.sh --update
+```
 
 ### Older Android: "Bad system call" (SIGSYS)
 

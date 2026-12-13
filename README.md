@@ -154,13 +154,13 @@ Dijalankan **tanpa argumen apa pun** di terminal (atau dengan
 
 ```text
 === Menu Utama ===
-Status terpasang saat ini: v2 = 2.0.31 | v1 = belum terpasang
+Status terpasang saat ini: v2 = 2.3.2 | v1 = belum terpasang
 
   1) Pasang OpenCode v2 (versi terbaru)
   2) Pasang OpenCode v1 saja
   3) Pasang v1 + v2 berdampingan
   4) Cek update
-  5) Update paket terpasang
+  5) Perbarui paket terpasang
   6) Copot pemasangan...
   7) Bantuan
   0) Keluar
@@ -491,6 +491,19 @@ kemungkinan 2.2.5 polos). Paket `.deb` memang bisa ditimpa versi lain
 Catatan: mode non-TUI seperti `opencode serve` dan
 `opencode run "..."` kemungkinan tetap jalan di 2.1.4 karena crash-nya
 ada di jalur TUI, tapi ini belum terverifikasi resmi.
+
+### v2 macet di "Starting background server..."
+
+Kalau `opencode` berhenti di tulisan `Starting background server...`
+dan nggak maju-maju, itu gejala yang dikenal di **v2 2.2.5**: server
+latarnya nggak pernah bisa dihubungi, kemungkinan dari jalur
+web-UI/service-start di versi itu — bukan salah lingkungan Termux
+kamu. Maintainer upstream menyarankan langsung naik ke **2.3.2**
+(release Push261128):
+
+```sh
+bash install.sh --update
+```
 
 ### Android lama: `Bad system call` (SIGSYS)
 
